@@ -1,0 +1,6 @@
+*.json
+*.gz
+*.zip
+*.xlsx
+.venv/
+__pycache__/
