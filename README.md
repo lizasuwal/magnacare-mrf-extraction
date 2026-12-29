@@ -68,7 +68,6 @@ python extract_mrf.py "MagnaCarePPO_In-Network.json" -o magnacare_in_network.xls
 | `business_name` | Provider business name |
 | `npi` | National Provider Identifier |
 
-Columns are blank when the source file does not include the field.
 
 ## Notes
 
