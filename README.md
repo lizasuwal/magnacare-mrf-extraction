@@ -1,11 +1,11 @@
-# MagnaCare In-Network File Extractor
+# MagnaCare In-Network Extraction
 
-A Python script that converts a MagnaCare Transparency in Coverage in-network rates file (JSON) into a readable Excel workbook.
+A Python script that extracts the MagnaCare PPO in-network machine-readable file (JSON) into a scrubbed Excel workbook.
 
 ## Requirements
 
 - Python 3.8 or later
-- Libraries in `requirements.txt` (`ijson`, `openpyxl`)
+- `ijson` and `openpyxl` (listed in `requirements.txt`)
 
 ## Setup
 
@@ -13,7 +13,7 @@ A Python script that converts a MagnaCare Transparency in Coverage in-network ra
 python -m pip install -r requirements.txt
 ```
 
-## Get the data
+## Input
 
 1. Open https://clm.magnacare.com/transparency
 2. Download the MagnaCare In-Network file and extract it if it is zipped.
@@ -27,51 +27,52 @@ Full extraction:
 python extract_mrf.py "MagnaCarePPO_In-Network.json" -o magnacare_in_network.xlsx
 ```
 
-
-| Option | Description |
-|---|---|
-| `file` | Input `.json` or `.json.gz` file |
-| `-o`, `--output` | Output file name (default `magnacare_in_network.xlsx`) |
-| `--codes` | Billing codes to keep in `Rates` |
-
 ## Output
 
-### Rates (one row per negotiated price and provider group)
+The `PR` (provider) and `NR` (negotiated rate) sheets are linked by `provider_group_id`.
+
+### PR
 
 | Column | Meaning |
 |---|---|
-| `reporting_entity_name` | Entity publishing the file |
-| `last_updated_on` | Date the file was last updated |
-| `billing_code_type` | Code system, such as CPT or HCPCS |
-| `billing_code_type_version` | Version of the code system |
-| `billing_code` | Procedure or service code |
-| `name` | Short name of the service |
-| `description` | Description of the service |
-| `negotiation_arrangement` | Payment arrangement, such as `ffs` or `bundle` |
-| `provider_group_id` | Key linking to `Providers` |
-| `negotiated_type` | How the rate is expressed, such as negotiated, percentage or per diem |
-| `negotiated_rate` | Dollar amount or percentage, depending on `negotiated_type` |
-| `billing_class` | Such as professional or institutional |
-| `setting` | Such as inpatient or outpatient |
-| `service_code` | Place of service codes |
-| `billing_code_modifier` | Billing code modifiers |
-| `expiration_date` | Date the rate expires |
-| `additional_information` | Extra notes from the payer |
-
-### Providers (one row per provider group and NPI)
-
-| Column | Meaning |
-|---|---|
-| `provider_group_id` | Key linking to `Rates` |
-| `tin_type` | Type of tax identifier, such as `ein` or `npi` |
-| `tin_value` | Tax identifier |
-| `business_name` | Provider business name |
+| `provider_group_id` | Provider group key |
 | `npi` | National Provider Identifier |
+| `tinT` | TIN type code |
+| `tin` | Tax identification number |
 
+### NR
+
+| Column | Meaning |
+|---|---|
+| `provider_group_id` | Provider group key |
+| `bC` | Billing code |
+| `bCT` | Billing code type (CPT, HCPCS, MS-DRG, RC and so on) |
+| `bCls` | Billing class code |
+| `bCModifier` | Billing code modifier |
+| `svcCode` | Place of service code |
+| `negT` | Negotiated type code |
+| `negR` | Negotiated rate |
+| `negA` | Negotiation arrangement code |
+
+## Code mappings
+
+| Field | Codes |
+|---|---|
+| `bCls` | 1 = institutional, 2 = professional |
+| `negA` | 1 = ffs, 2 = bundle, 3 = capitation |
+| `negT` | 1 = negotiated, 2 = derived, 3 = fee schedule, 4 = percentage, 5 = per diem |
+| `tinT` | 1 = EIN (9 digits), 2 = NPI (10 digits) |
+
+## Scrubbing rules
+
+- Exact duplicate rows are removed.
+- Empty values are written as `null`.
+- Hyphens are removed from TINs, and leading zeros are restored.
+- Multiple modifiers or service codes are comma-separated in one cell.
+- Values not covered by the mappings are kept as they are and reported at the end of the run.
 
 ## Notes
 
-- Excel allows 1,048,576 rows per sheet, so larger results continue in `Rates_2`, `Providers_2` and so on.
+- `negR` is a percentage, not a dollar amount, when `negT` is 4.
+- Excel allows 1,048,576 rows per sheet, so larger results continue in `PR_2`, `NR_2` and so on.
 - Large files can take a long time to process.
-- `--codes` filters shared provider groups out of `Rates` only; `Providers` still lists all of them.
-- Data files and Excel outputs are excluded from Git by `.gitignore`.
